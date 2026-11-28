@@ -30,7 +30,7 @@ Run the unit tests:
 `testData/sample_tests/test/custom_test.dart`. Without that rule, Git converts the
 file to CRLF on Windows and a test fails. 
 
-Full development setup = [CONTRIBUTING.md](CONTRIBUTING.md).
+Full development setup = [CONTRIBUTING.md](CONTRIBUTING.md).\
 Full Orignal Readme Below: 
 ------------------------------------------------------------------------------------------
 # <img src="https://raw.githubusercontent.com/dart-lang/site-shared/refs/heads/main/src/_assets/image/flutter/icon/64.png" alt="Flutter" width="26" height="26"/> Flutter Plugin for IntelliJ
