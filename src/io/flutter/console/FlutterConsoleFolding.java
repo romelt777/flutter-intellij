@@ -52,13 +52,16 @@ public class FlutterConsoleFolding extends ConsoleFolding {
     if (line.startsWith("/") || line.startsWith("\\\\")) {
       return true;
     }
-    if (line.length() < 3) {
+    final int drivePrefixLength = 3; // e.g. "C:\"
+    if (line.length() < drivePrefixLength) {
       return false;
     }
+    final int separatorIndex = 2;
     final char drive = line.charAt(0);
-    return ((drive >= 'a' && drive <= 'z') || (drive >= 'A' && drive <= 'Z'))
-      && line.charAt(1) == ':'
-      && (line.charAt(2) == '\\' || line.charAt(2) == '/');
+    final char separator = line.charAt(separatorIndex);
+    final boolean startsWithDriveLetter = (drive >= 'a' && drive <= 'z') || (drive >= 'A' && drive <= 'Z');
+    final boolean hasDriveSeparator = separator == '\\' || separator == '/';
+    return startsWithDriveLetter && line.charAt(1) == ':' && hasDriveSeparator;
   }
 
   /**
