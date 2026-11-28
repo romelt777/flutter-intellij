@@ -5,3 +5,5 @@
 *.md text
 *.sh text
 *.yaml text
+
+testData/sample_tests/test/custom_test.dart text eol=lf
