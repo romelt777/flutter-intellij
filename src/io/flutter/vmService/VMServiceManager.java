@@ -150,12 +150,27 @@ public class VMServiceManager implements FlutterApp.FlutterAppListener, Disposab
   private void setFlutterIsolate(IsolateRef ref) {
     synchronized (flutterIsolateRefStream) {
       final IsolateRef existing = flutterIsolateRefStream.getValue();
-      if (existing == ref || (existing != null && ref != null && StringUtil.equals(existing.getId(), ref.getId()))) {
+      if (isSameIsolate(existing, ref)) {
         // Isolate didn't change.
         return;
       }
       flutterIsolateRefStream.setValue(ref);
     }
+  }
+
+  private static boolean isSameIsolate(
+    @Nullable IsolateRef existing, 
+    @Nullable IsolateRef ref) {
+
+    if (existing == ref) {
+      return true;
+    }
+
+    if (existing == null || ref == null) {
+      return false;
+    }
+
+    return StringUtil.equals(existing.getId(), ref.getId());
   }
 
   private void onFlutterIsolateStopped() {
