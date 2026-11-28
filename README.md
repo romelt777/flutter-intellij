@@ -1,3 +1,38 @@
+----------------------------------------------------------------
+By Romel Tan for CSCI3130:
+
+## Build and test (quick instructions)
+
+Building and running the unit tests needs only JDK. No Flutter or Dart SDK is required.
+
+### Prerequisites
+- JDK , with `JAVA_HOME` set (check with `java -version`)
+
+
+### Steps
+
+Clone  `assignment-2` branch:
+
+```
+git clone -b assignment-2 https://github.com/romelt777/flutter-intellij
+cd flutter-intellij
+```
+
+Run the unit tests:
+
+- Windows (PowerShell): `.\gradlew test`
+- macOS / Linux: `./gradlew test`
+
+
+### Windows note
+
+`.gitattributes` forces LF line endings for
+`testData/sample_tests/test/custom_test.dart`. Without that rule, Git converts the
+file to CRLF on Windows and a test fails. 
+
+Full development setup = [CONTRIBUTING.md](CONTRIBUTING.md).
+Full Orignal Readme Below: 
+------------------------------------------------------------------------------------------
 # <img src="https://raw.githubusercontent.com/dart-lang/site-shared/refs/heads/main/src/_assets/image/flutter/icon/64.png" alt="Flutter" width="26" height="26"/> Flutter Plugin for IntelliJ
 
 [![Latest plugin version](https://img.shields.io/jetbrains/plugin/v/9212)](https://plugins.jetbrains.com/plugin/9212-flutter)
