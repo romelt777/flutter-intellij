@@ -175,15 +175,45 @@ public class DeviceSelectorAction extends AnAction implements CustomComponentAct
     final JBLabel textLabel = new JBLabel();
     final JBLabel arrowLabel = new JBLabel(DEFAULT_ARROW_ICON);
 
-    // Set foreground color to adapt to the toolbar theme (e.g., dark header with light theme)
+    // Set foreground color to adapt to the toolbar theme (e.g., dark header with
+    // light theme)
     textLabel.setForeground(getToolbarForegroundColor());
 
-    // Create a wrapper button for hover effects
-    final JButton button = new JButton() {
+    final JButton button = createHoverButton();
+    button.setLayout(new BorderLayout());
+    button.setBorder(JBUI.Borders.empty(4, 8));
+
+    final JPanel contentPanel = getContentPanel();
+
+    final JBLabel[] labels = { iconLabel, textLabel, arrowLabel };
+    for (JBLabel label : labels) {
+      forwardMouseEvents(Objects.requireNonNull(label), button);
+    }
+
+    contentPanel.add(iconLabel, BorderLayout.WEST);
+    contentPanel.add(textLabel, BorderLayout.CENTER);
+    contentPanel.add(arrowLabel, BorderLayout.EAST);
+
+    button.add(contentPanel, BorderLayout.CENTER);
+    configureButtonAppearance(button);
+
+    // Store references for updating
+    button.putClientProperty(ICON_LABEL_KEY, iconLabel);
+    button.putClientProperty(TEXT_LABEL_KEY, textLabel);
+    button.putClientProperty(ARROW_LABEL_KEY, arrowLabel);
+    presentation.putClientProperty(CUSTOM_COMPONENT_KEY, button);
+
+    button.addActionListener(e -> showDevicePopup(button, place));
+
+    return button;
+  }
+
+  private @NotNull JButton createHoverButton() {
+    return new JButton() {
       @Override
       protected void paintComponent(@NotNull Graphics g) {
         if (getModel() instanceof ButtonModel m && m.isRollover()) {
-          final @NotNull Graphics2D g2 = (Graphics2D)Objects.requireNonNull(g.create());
+          final @NotNull Graphics2D g2 = (Graphics2D) Objects.requireNonNull(g.create());
           g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
           g2.setColor(getToolbarHoverBackgroundColor());
           final int arc = JBUIScale.scale(JBUI.getInt("MainToolbar.Button.arc", 12));
@@ -195,130 +225,116 @@ public class DeviceSelectorAction extends AnAction implements CustomComponentAct
 
       @Override
       public Dimension getPreferredSize() {
-        final @Nullable JBLabel iconLabel = (JBLabel)getClientProperty(ICON_LABEL_KEY);
-        final @Nullable JBLabel textLabel = (JBLabel)getClientProperty(TEXT_LABEL_KEY);
-        final @Nullable JBLabel arrowLabel = (JBLabel)getClientProperty(ARROW_LABEL_KEY);
-
-        int width = 0;
-        int height = JBUI.scale(22);
-
-        if (iconLabel instanceof JBLabel label && label.getIcon() instanceof Icon icon) {
-          width += icon.getIconWidth();
-          height = Math.max(height, icon.getIconHeight());
-        }
-        else {
-          // Fallback: use the default mobile icon size when the component is not fully initialized
-          final Icon defaultIcon = DEFAULT_DEVICE_ICON;
-          width += defaultIcon.getIconWidth();
-          height = Math.max(height, defaultIcon.getIconHeight());
-        }
-
-        final @Nullable FontMetrics fm;
-        final @NotNull String textLabelText;
-        if (textLabel instanceof JBLabel label && label.getText() instanceof String text && !text.isEmpty()) {
-          fm = label.getFontMetrics(label.getFont());
-          textLabelText = text;
-        }
-        else {
-          // Fallback: estimate width for typical device name length
-          fm = getFontMetrics(getFont());
-          textLabelText = FlutterBundle.message("devicelist.noDevices");
-        }
-        if (fm != null) {
-          width += fm.stringWidth(textLabelText);
-          height = Math.max(height, fm.getHeight());
-        }
-
-        if (arrowLabel instanceof JBLabel label && label.getIcon() instanceof Icon icon) {
-          width += icon.getIconWidth();
-          height = Math.max(height, icon.getIconHeight());
-        }
-        else {
-          // Fallback: use the default arrow icon size
-          final Icon defaultArrow = DEFAULT_ARROW_ICON;
-          width += defaultArrow.getIconWidth();
-          height = Math.max(height, defaultArrow.getIconHeight());
-        }
-
-        width += JBUI.scale(24);
-        height += JBUI.scale(8);
-
-        return new Dimension(width, height);
+        return computePreferredSize(this);
       }
     };
+  }
 
-    button.setLayout(new BorderLayout());
-    button.setBorder(JBUI.Borders.empty(4, 8));
+  private @NotNull Dimension computePreferredSize(@NotNull JButton button) {
+    final @Nullable JBLabel iconLabel = (JBLabel) button.getClientProperty(ICON_LABEL_KEY);
+    final @Nullable JBLabel textLabel = (JBLabel) button.getClientProperty(TEXT_LABEL_KEY);
+    final @Nullable JBLabel arrowLabel = (JBLabel) button.getClientProperty(ARROW_LABEL_KEY);
 
-    final JPanel contentPanel = getContentPanel();
+    int width = 0;
+    int height = JBUI.scale(22);
 
-    final JBLabel[] labels = {iconLabel, textLabel, arrowLabel};
-    for (JBLabel label : labels) {
-      Objects.requireNonNull(label).addMouseListener(new MouseAdapter() {
-        @Override
-        public void mouseClicked(@NotNull MouseEvent e) {
-          button.dispatchEvent(SwingUtilities.convertMouseEvent(label, e, button));
-        }
-
-        @Override
-        public void mousePressed(@NotNull MouseEvent e) {
-          button.dispatchEvent(SwingUtilities.convertMouseEvent(label, e, button));
-        }
-
-        @Override
-        public void mouseReleased(@NotNull MouseEvent e) {
-          button.dispatchEvent(SwingUtilities.convertMouseEvent(label, e, button));
-        }
-
-        @Override
-        public void mouseEntered(@NotNull MouseEvent e) {
-          button.dispatchEvent(SwingUtilities.convertMouseEvent(label, e, button));
-        }
-
-        @Override
-        public void mouseExited(@NotNull MouseEvent e) {
-          button.dispatchEvent(SwingUtilities.convertMouseEvent(label, e, button));
-        }
-      });
+    if (iconLabel instanceof JBLabel label && label.getIcon() instanceof Icon icon) {
+      width += icon.getIconWidth();
+      height = Math.max(height, icon.getIconHeight());
+    } else {
+      // Fallback: use the default mobile icon size when the component is not fully
+      // initialized
+      final Icon defaultIcon = DEFAULT_DEVICE_ICON;
+      width += defaultIcon.getIconWidth();
+      height = Math.max(height, defaultIcon.getIconHeight());
     }
 
-    contentPanel.add(iconLabel, BorderLayout.WEST);
-    contentPanel.add(textLabel, BorderLayout.CENTER);
-    contentPanel.add(arrowLabel, BorderLayout.EAST);
+    final @Nullable FontMetrics fm;
+    final @NotNull String textLabelText;
+    if (textLabel instanceof JBLabel label && label.getText() instanceof String text && !text.isEmpty()) {
+      fm = label.getFontMetrics(label.getFont());
+      textLabelText = text;
+    } else {
+      // Fallback: estimate width for typical device name length
+      fm = button.getFontMetrics(button.getFont());
+      textLabelText = FlutterBundle.message("devicelist.noDevices");
+    }
+    if (fm != null) {
+      width += fm.stringWidth(textLabelText);
+      height = Math.max(height, fm.getHeight());
+    }
 
-    button.add(contentPanel, BorderLayout.CENTER);
+    if (arrowLabel instanceof JBLabel label && label.getIcon() instanceof Icon icon) {
+      width += icon.getIconWidth();
+      height = Math.max(height, icon.getIconHeight());
+    } else {
+      // Fallback: use the default arrow icon size
+      final Icon defaultArrow = DEFAULT_ARROW_ICON;
+      width += defaultArrow.getIconWidth();
+      height = Math.max(height, defaultArrow.getIconHeight());
+    }
+
+    width += JBUI.scale(24);
+    height += JBUI.scale(8);
+
+    return new Dimension(width, height);
+  }
+
+  private static void forwardMouseEvents(@NotNull JComponent source, @NotNull JComponent target) {
+    source.addMouseListener(new MouseAdapter() {
+      @Override
+      public void mouseClicked(@NotNull MouseEvent e) {
+        target.dispatchEvent(SwingUtilities.convertMouseEvent(source, e, target));
+      }
+
+      @Override
+      public void mousePressed(@NotNull MouseEvent e) {
+        target.dispatchEvent(SwingUtilities.convertMouseEvent(source, e, target));
+      }
+
+      @Override
+      public void mouseReleased(@NotNull MouseEvent e) {
+        target.dispatchEvent(SwingUtilities.convertMouseEvent(source, e, target));
+      }
+
+      @Override
+      public void mouseEntered(@NotNull MouseEvent e) {
+        target.dispatchEvent(SwingUtilities.convertMouseEvent(source, e, target));
+      }
+
+      @Override
+      public void mouseExited(@NotNull MouseEvent e) {
+        target.dispatchEvent(SwingUtilities.convertMouseEvent(source, e, target));
+      }
+    });
+  }
+
+  private static void configureButtonAppearance(@NotNull JButton button) {
     button.setOpaque(false);
     button.setContentAreaFilled(false);
     button.setBorderPainted(false);
     button.setFocusPainted(false);
     button.setRolloverEnabled(true);
+  }
 
-    // Store references for updating
-    button.putClientProperty(ICON_LABEL_KEY, iconLabel);
-    button.putClientProperty(TEXT_LABEL_KEY, textLabel);
-    button.putClientProperty(ARROW_LABEL_KEY, arrowLabel);
-    presentation.putClientProperty(CUSTOM_COMPONENT_KEY, button);
+  private void showDevicePopup(@NotNull JButton button, @NotNull String place) {
+    final DataKey<Project> dataKey = Objects.requireNonNull(CommonDataKeys.PROJECT);
+    final DataManager dataManager = Objects.requireNonNull(DataManager.getInstance());
+    final DataContext dataContext = dataManager.getDataContext(button);
+    final Project project = dataKey.getData(dataContext);
+    if (isSelectorVisible(project)) {
+      // The toolbar button opens the popup itself, without actionPerformed, so report
+      // here too.
+      Analytics.report(AnalyticsData.forAction(ActionManager.getInstance().getId(this), place, project));
 
-    button.addActionListener(e -> {
-      final DataKey<Project> dataKey = Objects.requireNonNull(CommonDataKeys.PROJECT);
-      final DataManager dataManager = Objects.requireNonNull(DataManager.getInstance());
-      final DataContext dataContext = dataManager.getDataContext(button);
-      final Project project = dataKey.getData(dataContext);
-      if (isSelectorVisible(project)) {
-        // The toolbar button opens the popup itself, without actionPerformed, so report here too.
-        Analytics.report(AnalyticsData.forAction(ActionManager.getInstance().getId(this), place, project));
+      final DefaultActionGroup group = new DefaultActionGroup();
+      group.addAll(actions);
 
-        final DefaultActionGroup group = new DefaultActionGroup();
-        group.addAll(actions);
-
-        final JBPopupFactory factory = Objects.requireNonNull(JBPopupFactory.getInstance());
-        final ListPopup popup =
-          factory.createActionGroupPopup(null, group, dataContext, JBPopupFactory.ActionSelectionAid.SPEEDSEARCH, false);
-        popup.showUnderneathOf(button);
-      }
-    });
-
-    return button;
+      final JBPopupFactory factory = Objects.requireNonNull(JBPopupFactory.getInstance());
+      final ListPopup popup = factory.createActionGroupPopup(null, group, dataContext,
+          JBPopupFactory.ActionSelectionAid.SPEEDSEARCH, false);
+      popup.showUnderneathOf(button);
+    }
   }
 
   private void showPopup(@NotNull AnActionEvent e) {
